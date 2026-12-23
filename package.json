@@ -1,0 +1,13 @@
+{
+  "name": "thompson",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A regular expression engine that cannot catastrophically backtrack.",
+  "scripts": {
+    "test": "node --test test/thompson.test.js",
+    "bench": "node scripts/bench.mjs",
+    "serve": "python3 -m http.server 8000"
+  },
+  "license": "MIT"
+}

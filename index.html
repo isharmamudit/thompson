@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>thompson — a regex engine that cannot backtrack</title>
+<meta name="description" content="A regular expression engine built on Thompson's NFA construction: see the state machine, watch it run, and race it against the browser's own RegExp on a pattern that makes the native engine hang." />
+<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2330D158'/><g fill='none' stroke='%23000' stroke-width='2'><circle cx='9' cy='16' r='4'/><circle cx='23' cy='16' r='4'/><path d='M13 16h6' stroke-linecap='round'/></g></svg>" />
+</head>
+<body>
+
+<header>
+  <h1>thompson</h1>
+  <p class="lede">
+    A regular expression engine that <strong>cannot</strong> catastrophically
+    backtrack. Instead of trying one path and undoing it, it holds every
+    possible path at once — so the worst case is linear, always.
+  </p>
+</header>
+
+<main>
+
+<section class="block">
+  <div class="block-head">
+    <h2>The machine</h2>
+    <p class="sub">
+      Your pattern, compiled to a finite automaton. Every circle is a state;
+      the lit ones are where the machine is right now. It is in several
+      places at the same time, and that is the whole trick.
+    </p>
+  </div>
+
+  <div class="inputs">
+    <label class="field">
+      <span class="label">Pattern</span>
+      <div class="slashes">
+        <span>/</span>
+        <input id="pattern" type="text" value="a(b|c)*d" spellcheck="false" autocomplete="off" aria-label="Regular expression" />
+        <span>/</span>
+      </div>
+    </label>
+    <label class="field">
+      <span class="label">Input</span>
+      <input id="input" type="text" value="abcbd" spellcheck="false" autocomplete="off" aria-label="Text to match against" />
+    </label>
+  </div>
+
+  <p id="error" class="error" hidden></p>
+
+  <div class="tape" id="tape" aria-label="Input with the current position marked"></div>
+
+  <div class="transport">
+    <button id="play" class="btn accent">Run</button>
+    <button id="back" class="btn" aria-label="Step back">←</button>
+    <button id="next" class="btn" aria-label="Step forward">→</button>
+    <input type="range" id="step" min="0" max="0" value="0" aria-label="Step through the input" />
+    <span class="verdict" id="verdict">—</span>
+  </div>
+
+  <div class="graph-wrap">
+    <div id="graph" role="img" aria-label="The automaton for this pattern"></div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot char"></i> consumes a character</span>
+    <span><i class="dot split"></i> splits — goes both ways at once</span>
+    <span><i class="dot assert"></i> checks a position</span>
+    <span><i class="dot accept"></i> accepts</span>
+    <span><i class="dot live"></i> active now</span>
+  </div>
+
+  <div class="facts" id="facts"></div>
+</section>
+
+<section class="block">
+  <div class="block-head">
+    <h2>The race</h2>
+    <p class="sub">
+      <code>/(a+)+$/</code> against a run of <code>a</code>s ending in
+      <code>!</code>. There is no match, and a backtracking engine has to try
+      every way of splitting those <code>a</code>s between the two groups
+      before it can say so. Each extra character doubles its work.
+    </p>
+  </div>
+
+  <div class="race-controls">
+    <button id="race" class="btn accent">Start the race</button>
+    <span class="note" id="race-note">
+      Your browser's own engine runs first. It is stopped once a single
+      pattern takes over a quarter of a second, or the tab would freeze.
+      At short inputs it wins — it is optimised C++ and this is interpreted
+      JavaScript. The argument here is about how the cost grows, not raw speed.
+    </span>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chart" aria-label="Time against input length, for both engines"></canvas>
+  </div>
+
+  <div class="table-wrap">
+    <table id="results">
+      <thead>
+        <tr><th>Input length</th><th>Native <code>RegExp</code></th><th>thompson</th><th>Difference</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="block narrow">
+  <h2>Why one is flat and the other is not</h2>
+  <p>
+    A backtracking engine walks a tree of possibilities, one branch at a
+    time, undoing each failure. For <code>(a+)+</code> the number of branches
+    is the number of ways to cut a string of <code>a</code>s into groups,
+    which doubles with every character you add.
+  </p>
+  <p>
+    This engine never undoes anything. It keeps the <em>set</em> of states the
+    machine could be in and advances all of them one character at a time. A
+    state can be in the set only once, so a step costs at most the number of
+    states, and the whole run costs at most length × states. There is no
+    branch to explode.
+  </p>
+  <p>
+    The cost is real, though: no backreferences. <code>(a+)\1</code> is not a
+    regular language and cannot be an automaton at all — and it is precisely
+    the feature that forces the other design.
+  </p>
+  <p><a href="https://github.com/isharmamudit/thompson">Read the source →</a></p>
+</section>
+
+</main>
+
+<footer>
+  <p>Day 9 of a 365-day build streak · <a href="https://github.com/isharmamudit/thompson">source</a></p>
+</footer>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
